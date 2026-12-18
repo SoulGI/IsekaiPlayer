@@ -39,7 +39,7 @@
 
 ## 🛠 技術スタック
 
-*   **最小要件**: Android 13 (API 33)
+*   **最小要件**: Android 11 (API 30)
 *   **UI**: Jetpack Compose (Material 3)
 *   **ナビゲーション**: Navigation3
 *   **依存関係注入**: Koin

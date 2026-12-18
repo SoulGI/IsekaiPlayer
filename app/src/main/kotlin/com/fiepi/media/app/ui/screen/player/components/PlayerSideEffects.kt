@@ -25,6 +25,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.drawable.Icon
+import android.os.Build
 import android.util.Rational
 import android.view.WindowManager
 import android.widget.Toast
@@ -189,8 +190,12 @@ private fun updatePiPParams(
 
     val params = PictureInPictureParams.Builder()
         .setAspectRatio(rational)
-        .setAutoEnterEnabled(enabled)
-        .setSeamlessResizeEnabled(true)
+        .apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setAutoEnterEnabled(enabled)
+                setSeamlessResizeEnabled(true)
+            }
+        }
         .setActions(actions)
         .build()
 

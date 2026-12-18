@@ -18,6 +18,7 @@
 
 package com.fiepi.media.player.component
 
+import android.os.Build
 import android.view.Surface
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -121,11 +122,21 @@ internal class PlayerSurfaceManager(
         if (fps <= 0.0) return
         val surface = lastSurfaceObject as? Surface ?: return
         try {
-            surface.setFrameRate(
-                fps.toFloat(),
-                Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
-                Surface.CHANGE_FRAME_RATE_ALWAYS
-            )
+            when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                    surface.setFrameRate(
+                        fps.toFloat(),
+                        Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+                        Surface.CHANGE_FRAME_RATE_ALWAYS
+                    )
+                }
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                    surface.setFrameRate(
+                        fps.toFloat(),
+                        Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
+                    )
+                }
+            }
         } catch (_: Exception) {
         }
     }
@@ -136,7 +147,9 @@ internal class PlayerSurfaceManager(
     fun clearSurfaceFrameRate() {
         val surface = lastSurfaceObject as? Surface ?: return
         try {
-            surface.setFrameRate(0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                surface.setFrameRate(0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            }
         } catch (_: Exception) {
             // ignore
         }

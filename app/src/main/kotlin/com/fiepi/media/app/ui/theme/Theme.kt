@@ -18,12 +18,15 @@
 
 package com.fiepi.media.app.ui.theme
 
+import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -84,14 +87,22 @@ fun AppTheme(
     val environmentState = remember(useDarkTheme) { AndroidEnvironmentState(useDarkTheme) }
 
     val colorScheme = if (useDarkTheme) {
-        val baseScheme = dynamicDarkColorScheme(context)
+        val baseScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            dynamicDarkColorScheme(context)
+        } else {
+            darkColorScheme()
+        }
         if (themeOptions.highContrastDarkThemeEnabled) {
             baseScheme.toDynamicHighContrastDark()
         } else {
             baseScheme
         }
     } else {
-        dynamicLightColorScheme(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            dynamicLightColorScheme(context)
+        } else {
+            lightColorScheme()
+        }
     }
 
     val window = LocalActivity.current?.window

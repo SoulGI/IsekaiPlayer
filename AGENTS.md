@@ -42,8 +42,8 @@ The project follows **Clean Architecture** principles and is divided into a mult
 
 ## ⚙️ Development Environment
 
-- **Minimum SDK**: **33 (Android 13)**.
-- **Modern API Usage**: Since the `minSdk` is high, avoid boilerplate backward compatibility checks (e.g., `if (SDK_INT >= 33)`). Use modern Android APIs directly.
+- **Minimum SDK**: **30 (Android 11)**.
+- **Modern API Usage**: Use modern Android APIs directly, but guard APIs newer than API 30 with `Build.VERSION.SDK_INT` checks (e.g., API 31 PiP/dynamic color/frame rate, API 33 notification permission/locale settings).
 - **Aggressive Tech Stack**: Technology choices and implementation details can be more aggressive/modern, favoring the latest Jetpack libraries and Kotlin features.
 
 ### 1. State Management & Multi-Engine Architecture

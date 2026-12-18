@@ -20,6 +20,7 @@ package com.fiepi.media.app.ui.screen.settings.pages.general
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.twotone.Navigation
 import androidx.compose.material.icons.twotone.Translate
 import androidx.compose.material.icons.twotone.Vibration
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -100,44 +102,50 @@ fun GeneralPageContent(
         contentPadding = contentPadding
     ) {
         item {
-            PreferencesGroup(
-                title = stringResource(R.string.settings_general_header_general),
-                items = arrayOf(
-                    { shapes ->
-                        SwitchPreferencesItem(
-                            shapes = shapes,
-                            title = stringResource(R.string.settings_general_haptics),
-                            summary = stringResource(R.string.settings_general_haptics_summary),
-                            checked = state.isHapticsEnabled,
-                            onCheckedChange = { onIntent(GeneralPrefsIntent.SetHapticsEnabled(it)) },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Vibration,
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                    },
-                    { shapes ->
-                        PreferencesItem(
-                            shapes = shapes,
-                            title = stringResource(R.string.settings_general_app_language),
-                            summary = stringResource(R.string.settings_general_app_language_summary),
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Translate,
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = {
-                                val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
-                                    data = Uri.fromParts("package", context.packageName, null)
-                                }
-                                context.startActivity(intent)
-                            }
+            val generalItems = mutableListOf<@Composable (shapes: ListItemShapes) -> Unit>()
+
+            generalItems.add { shapes ->
+                SwitchPreferencesItem(
+                    shapes = shapes,
+                    title = stringResource(R.string.settings_general_haptics),
+                    summary = stringResource(R.string.settings_general_haptics_summary),
+                    checked = state.isHapticsEnabled,
+                    onCheckedChange = { onIntent(GeneralPrefsIntent.SetHapticsEnabled(it)) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.TwoTone.Vibration,
+                            contentDescription = null
                         )
                     }
                 )
+            }
+
+            // Per-app language settings are only available on Android 13 and above.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                generalItems.add { shapes ->
+                    PreferencesItem(
+                        shapes = shapes,
+                        title = stringResource(R.string.settings_general_app_language),
+                        summary = stringResource(R.string.settings_general_app_language_summary),
+                        icon = {
+                            Icon(
+                                imageVector = Icons.TwoTone.Translate,
+                                contentDescription = null
+                            )
+                        },
+                        onClick = {
+                            val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                            }
+                            context.startActivity(intent)
+                        }
+                    )
+                }
+            }
+
+            PreferencesGroup(
+                title = stringResource(R.string.settings_general_header_general),
+                items = generalItems
             )
         }
         item {
