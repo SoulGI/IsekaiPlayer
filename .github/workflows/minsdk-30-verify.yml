@@ -1,0 +1,149 @@
+name: minSdk 30 verification
+
+on:
+  push:
+    branches: [ 'feat/minsdk-30' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    name: Build & test (minSdk 30)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools ndk;30.0.16248370'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: wrapper
+
+      - name: Install Host Build Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ninja-build pkg-config autoconf automake libtool gperf yasm nasm \
+            python3-pip python3-setuptools python3-wheel
+          pip3 install --upgrade --break-system-packages meson
+
+      - name: Show minSdk
+        run: grep '^android-minSdk' gradle/config.versions.toml
+
+      - name: Sync native sources & build native libraries (arm64, API 30)
+        run: |
+          chmod +x scripts/*.sh scripts/components/*.sh
+          ./scripts/sync-sources.sh --fast
+          ./scripts/build-native.sh arm64 all
+
+      - name: Run unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew test
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: minsdk30-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 3
+
+  lint:
+    name: All-module lint (minSdk 30)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools ndk;30.0.16248370'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: wrapper
+
+      - name: Fetch prebuilt native libs from earlier probe run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50292000275 --repo "${{ github.repository }}" --name prebuilt-api24-arm64 --dir external/prebuilt
+          find external/prebuilt -maxdepth 2 -type d | head -20
+
+      - name: Lint all Android modules
+        continue-on-error: true
+        run: |
+          chmod +x gradlew
+          set +e
+          ./gradlew lintDebug --continue --stacktrace 2>&1 | tee lint-all.log
+          echo "lint_exit=${PIPESTATUS[0]}" | tee -a lint-all.log
+          exit 0
+
+      - name: Count lint API issues
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          total_new = 0
+          total_inlined = 0
+          for path in sorted(glob.glob('**/build/reports/lint-results-debug.xml', recursive=True)):
+              root = ET.parse(path).getroot()
+              issues = root.findall('issues/issue')
+              new = [i for i in issues if i.get('id') == 'NewApi']
+              inlined = [i for i in issues if i.get('id') == 'InlinedApi']
+              total_new += len(new)
+              total_inlined += len(inlined)
+              print(f'{path}: NewApi={len(new)} InlinedApi={len(inlined)}')
+              for issue in new + inlined:
+                  loc = issue.find('location')
+                  where = ''
+                  if loc is not None:
+                      where = f"{loc.get('file')}:{loc.get('line')}"
+                  print(f"  {issue.get('id')}: {where}: {issue.get('message')}")
+          print(f'TOTAL NewApi={total_new} InlinedApi={total_inlined}')
+          EOF
+
+      - name: Upload lint results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: minsdk30-lint-results
+          path: |
+            lint-all.log
+            app/build/reports/lint-results-debug.xml
+            data/build/reports/lint-results-debug.xml
+            player/build/reports/lint-results-debug.xml
+            libmpv/build/reports/lint-results-debug.xml
+            libffmpeg/build/reports/lint-results-debug.xml
+          retention-days: 3
+          if-no-files-found: warn
