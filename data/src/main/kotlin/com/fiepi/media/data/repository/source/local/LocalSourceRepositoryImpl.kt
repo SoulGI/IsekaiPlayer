@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 
 class LocalSourceRepositoryImpl(
     private val context: Context
@@ -39,14 +40,17 @@ class LocalSourceRepositoryImpl(
         val storageManager = context.getSystemService<StorageManager>()!!
         val callback = object : StorageManager.StorageVolumeCallback() {
             override fun onStateChanged(volume: StorageVolume) {
-                trySend(queryLocalSources(storageManager))
+                launch {
+                    send(queryLocalSources(storageManager))
+                }
             }
         }
 
         storageManager.registerStorageVolumeCallback(context.mainExecutor, callback)
-        trySend(queryLocalSources(storageManager))
-
-        awaitClose {
+        try {
+            send(queryLocalSources(storageManager))
+            awaitClose {}
+        } finally {
             storageManager.unregisterStorageVolumeCallback(callback)
         }
     }

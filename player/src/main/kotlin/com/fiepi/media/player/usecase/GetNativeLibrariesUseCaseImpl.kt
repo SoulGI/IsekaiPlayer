@@ -26,7 +26,8 @@ import com.fiepi.mpv.controller.MpvController
 import com.fiepi.mpv.model.MpvConfig
 import com.fiepi.mpv.model.MpvStaticConfig
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
@@ -68,7 +69,7 @@ class GetNativeLibrariesUseCaseImpl(
                 )
             )
             controller.initialize(minimalConfig)
-            controller.isReady.first { it }
+            controller.isReady.takeWhile { !it }.collect()
 
             controller.getPropertyString("mpv-version")?.let {
                 dynamicVersions["mpv"] = it.removePrefix("mpv ")

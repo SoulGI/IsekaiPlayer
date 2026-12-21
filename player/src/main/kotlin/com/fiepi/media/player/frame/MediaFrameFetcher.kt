@@ -300,19 +300,23 @@ class MediaFrameFetcher(
                         }
                     }
 
-                    var bitmap: Bitmap? = null
-                    withTimeoutOrNull(4000.milliseconds) {
+                    var fallbackBitmap: Bitmap? = null
+                    val bitmap = withTimeoutOrNull(4000.milliseconds) {
                         while (currentCoroutineContext().isActive) {
-                            bitmap = controller.grabThumbnail(dimension)
-                            if (bitmap != null && !isMostlyBlack(bitmap!!)) {
-                                break
+                            val candidate = controller.grabThumbnail(dimension)
+                            if (candidate != null) {
+                                fallbackBitmap = candidate
+                                if (!isMostlyBlack(candidate)) {
+                                    return@withTimeoutOrNull candidate
+                                }
                             }
                             kotlinx.coroutines.delay(200.milliseconds)
                         }
-                    }
+                        fallbackBitmap
+                    } ?: fallbackBitmap
 
                     if (bitmap != null) {
-                        saveToCache(bitmap!!, cacheFile)
+                        saveToCache(bitmap, cacheFile)
                         SourceFetchResult(
                             source = ImageSource(
                                 file = cacheFile.absolutePath.toPath(),

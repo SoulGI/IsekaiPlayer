@@ -70,7 +70,8 @@ import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.emptyBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -234,7 +235,7 @@ private fun PixelCopyBackdropCanvas(
         }
     }
 
-    val (copyThread, copyHandler) = remember {
+    val [copyThread, copyHandler] = remember {
         val thread = android.os.HandlerThread(
             "PixelCopyBackdropThread",
             android.os.Process.THREAD_PRIORITY_DISPLAY
@@ -268,7 +269,7 @@ private fun PixelCopyBackdropCanvas(
             val frameUpdating = isFrameUpdatingState.value
 
             if (!frameUpdating && capturedWhileStatic) {
-                snapshotFlow { isFrameUpdatingState.value }.first { it }
+                snapshotFlow { isFrameUpdatingState.value }.takeWhile { !it }.collect()
                 capturedWhileStatic = false
                 continue
             }

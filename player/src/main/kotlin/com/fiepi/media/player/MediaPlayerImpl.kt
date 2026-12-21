@@ -53,8 +53,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -280,7 +282,7 @@ class MediaPlayerImpl(
             onLoadNewEngineVideo = { newEngine ->
                 if (video != null) {
                     val playUrl = mediaSourceResolver.resolveMediaUrl(currentSource, video)
-                    isReady.first { it }
+                    isReady.takeWhile { !it }.collect()
                     newEngine.load(
                         playUrl,
                         switchPos,
@@ -478,7 +480,7 @@ class MediaPlayerImpl(
                     playerScope.launch {
                         val playUrl = mediaSourceResolver.resolveMediaUrl(currentSource, video)
                         val currentPos = _state.value.currentPosition
-                        isReady.first { it }
+                        isReady.takeWhile { !it }.collect()
                         engineManager.load(
                             playUrl,
                             currentPos,
@@ -651,7 +653,7 @@ class MediaPlayerImpl(
                 return@launch
             }
 
-            val (source, playUrl) = resolved
+            val [source, playUrl] = resolved
             currentSource = source
 
             var initialPos = 0L
@@ -660,7 +662,7 @@ class MediaPlayerImpl(
             // Query playback history using the video's specific sourceId and path
             val effectiveSourceId = video.sourceId ?: source.id
             if (source !is MediaSource.External && playbackOptions.resumePlayback) {
-                val (resumePos, resolvedDuration) = historyTracker.getResumePosition(
+                val [resumePos, resolvedDuration] = historyTracker.getResumePosition(
                     effectiveSourceId,
                     video.path,
                     duration
@@ -711,7 +713,7 @@ class MediaPlayerImpl(
             engineManager.setUserAgent(video.userAgent)
 
             // Wait for engine to be ready and load
-            isReady.first { it }
+            isReady.takeWhile { !it }.collect()
             engine.load(playUrl, initialPos, source.trustsInsecureWebDavCertificate())
 
             play()

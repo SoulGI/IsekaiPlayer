@@ -197,8 +197,8 @@ fun PlaylistTypeSelectDialog(
                 modifier = Modifier.padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                options.forEachIndexed { index, (type, info) ->
-                    val (label, icon) = info
+                options.forEachIndexed { index, [type, info] ->
+                    val [label, icon] = info
                     val shapes = ListItemDefaults.segmentedShapes(
                         index = index,
                         count = options.size

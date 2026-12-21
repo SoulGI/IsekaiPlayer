@@ -58,7 +58,7 @@ class PlayerHistoryTrackerTest {
             lastPlayedAt = 1000L
         )
 
-        val (pos, duration) = historyTracker.getResumePosition(
+        val [pos, duration] = historyTracker.getResumePosition(
             "source1",
             "/path/video.mp4",
             120000L
@@ -79,7 +79,7 @@ class PlayerHistoryTrackerTest {
             lastPlayedAt = 1000L
         )
 
-        val (pos, duration) = historyTracker.getResumePosition(
+        val [pos, duration] = historyTracker.getResumePosition(
             "source1",
             "/path/video.mp4",
             120000L

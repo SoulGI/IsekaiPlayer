@@ -196,7 +196,7 @@ fun PlayerActionButton(
 
             PlayerAction.LoopModeToggle -> {
                 val loopMode = state.playbackOptions.loopMode
-                val (baseIcon, isShuffle) = when (loopMode) {
+                val [baseIcon, isShuffle] = when (loopMode) {
                     LoopMode.None -> Icons.Outlined.Repeat to false
                     LoopMode.RepeatCurrent -> Icons.Outlined.RepeatOne to false
                     LoopMode.Sequential -> Icons.AutoMirrored.Outlined.PlaylistPlay to false

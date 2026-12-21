@@ -222,7 +222,7 @@ class MediaStreamServerImpl : MediaStreamServer {
                 call.response.header(HttpHeaders.ContentType, contentType)
 
                 if (range != null) {
-                    val (start, end) = range
+                    val [start, end] = range
                     val contentLength = end - start + 1
 
                     call.response.header(
@@ -305,7 +305,7 @@ class MediaStreamServerImpl : MediaStreamServer {
                 call.response.header(HttpHeaders.ContentType, contentType)
 
                 if (range != null) {
-                    val (start, end) = range
+                    val [start, end] = range
                     val contentLength = end - start + 1
 
                     call.response.header(
